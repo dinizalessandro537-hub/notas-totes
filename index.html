@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Notas de totes</title>
+<style>
+  :root{
+    --fundo:#16191d; --card:#232830; --borda:#323945; --linha:#2b313b;
+    --texto:#d5dae1; --apagado:#6b7482; --numero:#4a5260;
+    --azul:#3b7be8; --azul2:#5b95f5; --ciano:#5fd3f3;
+    --verde:#4cc38a; --vermelho:#f06b7a;
+    --lh:26px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--fundo);color:var(--texto);
+       font-family:"Segoe UI",Roboto,Arial,sans-serif;
+       display:flex;align-items:center;justify-content:center;padding:24px}
+
+  .card{width:min(760px,100%);background:var(--card);border:1px solid var(--borda);
+        border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.45);overflow:hidden;position:relative}
+
+  .engrenagem{position:absolute;top:10px;right:12px;background:none;border:none;color:var(--apagado);
+              font-size:16px;cursor:pointer;padding:4px 6px;border-radius:6px;opacity:.6}
+  .engrenagem:hover{opacity:1;background:rgba(255,255,255,.05)}
+
+  .editor{display:flex;height:min(60vh,520px);min-height:260px;margin-top:16px;
+          font-family:"Fira Code",Consolas,"Courier New",monospace;font-size:14px;line-height:var(--lh)}
+  .numeros{width:52px;flex:none;padding:8px 10px 8px 0;text-align:right;color:var(--numero);
+           border-right:1px solid var(--linha);overflow:hidden;user-select:none;white-space:pre}
+  textarea{flex:1;border:none;outline:none;resize:none;background:transparent;color:var(--texto);
+           font:inherit;line-height:var(--lh);padding:8px 16px;white-space:pre;overflow:auto;
+           caret-color:var(--ciano);
+           background-image:linear-gradient(to bottom, transparent calc(var(--lh) - 1px), var(--linha) calc(var(--lh) - 1px));
+           background-size:100% var(--lh);background-position:0 8px;background-attachment:local}
+  textarea::placeholder{color:var(--apagado);font-size:24px}
+  textarea::-webkit-scrollbar{width:10px;height:10px}
+  textarea::-webkit-scrollbar-thumb{background:#3a414d;border-radius:6px}
+
+  .rodape{display:flex;align-items:center;gap:12px;padding:14px 18px;border-top:1px solid var(--borda)}
+  #status{flex:1;font-size:13px;color:var(--apagado);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #status.ok{color:var(--verde)} #status.erro{color:var(--vermelho)} #status.info{color:var(--azul2)}
+
+  .btn-icone{width:46px;height:46px;border-radius:12px;border:1px solid #3d4553;background:transparent;
+             color:var(--azul2);cursor:pointer;display:grid;place-items:center}
+  .btn-icone:hover{background:rgba(91,149,245,.08)}
+  .btn-enviar{height:46px;padding:0 28px;border:none;border-radius:999px;cursor:pointer;
+              background:linear-gradient(180deg,var(--azul2),var(--azul));color:#fff;font-size:17px;
+              box-shadow:0 6px 18px rgba(59,123,232,.45)}
+  .btn-enviar:hover{filter:brightness(1.07)}
+  .btn-enviar:disabled{opacity:.6;cursor:wait}
+
+  /* configuração (escondida) */
+  #config{display:none;padding:14px 18px 2px;border-bottom:1px solid var(--borda)}
+  #config.aberto{display:block}
+  .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  #config label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--apagado)}
+  #config input{background:#1b1f25;border:1px solid var(--borda);border-radius:8px;color:var(--texto);
+                padding:8px;font-size:13px;outline:none}
+  #config input:focus{border-color:var(--azul)}
+  .cfg-acoes{display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap}
+  .cfg-acoes span{flex:1;font-size:12px;color:var(--apagado)}
+  .btn-peq{background:#2d333d;color:var(--texto);border:1px solid var(--borda);border-radius:8px;
+           padding:7px 12px;font-size:12px;cursor:pointer}
+  .btn-peq:hover{background:#353c47}
+  .btn-peq.azul{background:var(--azul);border-color:var(--azul);color:#fff}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <section id="config">
+    <div class="cfg-acoes">
+      <input id="cToken" type="password" placeholder="Cole a chave de acesso (só na primeira vez neste PC)" autocomplete="off" style="flex:1;min-width:220px">
+      <button class="btn-peq azul" id="btnSalvar">OK</button>
+    </div>
+  </section>
+
+  <div class="editor">
+    <div class="numeros" id="numeros">1</div>
+    <textarea id="txt" spellcheck="false" placeholder="// Cole os dados aqui..."></textarea>
+  </div>
+
+  <div class="rodape">
+    <span id="status">0 linhas</span>
+    <button class="btn-icone" id="btnColar" title="Colar da área de transferência">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><rect x="9" y="2.5" width="6" height="3" rx="1"/>
+        <path d="M15 14h4M17 12v4"/>
+      </svg>
+    </button>
+    <button class="btn-enviar" id="btnEnviar">Enviar</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ===== CONEXÃO FIXA COM O PAINEL — troque só estes 2 nomes ===== */
+  const CONEXAO={
+    usuario:'dinizalessandro537-hub',
+    repositorio:'painel-totes',
+    branch:'main',
+    arquivo:'dados.txt'
+  };
+  /* ================================================================= */
+  const CHAVE='brsc02_envio_token';
+  const $=id=>document.getElementById(id);
+  const txt=$('txt'), numeros=$('numeros');
+
+  function status(tipo,msg){const s=$('status');s.className=tipo||'';s.textContent=msg}
+  const fmt=n=>n.toLocaleString('pt-BR');
+  const hora=d=>d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+  /* ---------- números de linha ---------- */
+  let ultimoTotal=0;
+  function atualizarLinhas(){
+    const v=txt.value;
+    const total=Math.max(1,(v.match(/\n/g)||[]).length+1);
+    if(total!==ultimoTotal){
+      let s='';for(let i=1;i<=total;i++)s+=i+'\n';
+      numeros.textContent=s;ultimoTotal=total;
+    }
+    numeros.scrollTop=txt.scrollTop;
+    const cheias=v?v.split(/\r\n|\r|\n/).filter(l=>l.trim()).length:0;
+    status('',fmt(cheias)+' linhas · '+fmt(v.length)+' caracteres');
+  }
+  txt.addEventListener('input',atualizarLinhas);
+  txt.addEventListener('scroll',()=>{numeros.scrollTop=txt.scrollTop});
+
+  /* ---------- colar ---------- */
+  $('btnColar').onclick=async()=>{
+    try{
+      const t=await navigator.clipboard.readText();
+      if(!t){status('erro','A área de transferência está vazia.');return}
+      txt.value=t;atualizarLinhas();txt.scrollTop=0;numeros.scrollTop=0;
+    }catch(e){
+      txt.focus();status('erro','O navegador bloqueou. Clique na caixa e use Ctrl+V.');
+    }
+  };
+
+  /* ---------- chave de acesso (fica só neste navegador) ---------- */
+  function lerCfg(){return{user:CONEXAO.usuario,repo:CONEXAO.repositorio,branch:CONEXAO.branch,arquivo:CONEXAO.arquivo,token:lerToken()}}
+  function lerToken(){try{return localStorage.getItem(CHAVE)||''}catch(e){return''}}
+  function gravarToken(t){try{localStorage.setItem(CHAVE,t);return true}catch(e){return false}}
+  const completa=c=>c.user&&c.repo&&c.token;
+  function abrirCfg(abrir){$('config').classList.toggle('aberto',abrir);if(abrir)setTimeout(()=>$('cToken').focus(),0)}
+  $('btnSalvar').onclick=()=>{const t=$('cToken').value.trim();
+    if(!t)return;gravarToken(t);$('cToken').value='';abrirCfg(false);status('ok','Chave salva neste PC ✔');};
+  $('cToken').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnSalvar').click()});
+
+  /* ---------- envio ---------- */
+  const enc=s=>encodeURIComponent(s);
+  const caminho=p=>p.split('/').map(enc).join('/');
+  const cab=c=>({'Authorization':'Bearer '+c.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+  function b64(str){const b=new TextEncoder().encode(str);let s='';
+    for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
+  function erro(st){
+    if(st===401)return'Token inválido ou expirado.';
+    if(st===403)return'Token sem permissão neste repositório.';
+    if(st===404)return'Repositório/branch não encontrado (ou token sem acesso).';
+    if(st===409)return'Conflito ao gravar. Tente de novo.';
+    if(st===422)return'GitHub recusou os dados. Confira a branch.';
+    return'Erro do GitHub ('+st+').'}
+  async function pegarSha(c,url){
+    const r=await fetch(url+'?ref='+enc(c.branch)+'&t='+Date.now(),{headers:cab(c),cache:'no-store'});
+    if(r.status===404)return null;if(!r.ok)throw new Error(erro(r.status));
+    return (await r.json()).sha||null}
+  function gravar(c,url,conteudo,sha){
+    const corpo={message:'Atualiza dados '+new Date().toISOString(),content:conteudo,branch:c.branch};
+    if(sha)corpo.sha=sha;
+    return fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},cab(c)),body:JSON.stringify(corpo)})}
+
+  async function enviar(){
+    const c=lerCfg();
+    if(!completa(c)){abrirCfg(true);status('erro','Cole a chave de acesso acima e clique OK.');return}
+    const bruto=txt.value.replace(/\r\n?/g,'\n');
+    if(!bruto.trim()){status('erro','A caixa está vazia.');return}
+    const agora=new Date();
+    const conteudo='##ENVIADO_EM='+agora.toISOString()+'\n'+bruto;
+    const url=`https://api.github.com/repos/${enc(c.user)}/${enc(c.repo)}/contents/${caminho(c.arquivo)}`;
+    const btn=$('btnEnviar');btn.disabled=true;btn.textContent='Enviando…';status('info','Enviando…');
+    try{
+      const dado=b64(conteudo);
+      let r=await gravar(c,url,dado,await pegarSha(c,url));
+      if(r.status===409||r.status===422)r=await gravar(c,url,dado,await pegarSha(c,url));
+      if(r.status===401){try{localStorage.removeItem(CHAVE)}catch(e){};abrirCfg(true)}
+      if(!r.ok)throw new Error(erro(r.status));
+      const linhas=bruto.split('\n').filter(l=>l.trim()).length;
+      status('ok','Enviado às '+hora(agora)+' ✔ '+fmt(linhas)+' linhas');
+    }catch(e){
+      status('erro',(e&&e.message&&!/fetch/i.test(e.message))?e.message:'Não consegui falar com o GitHub.');
+    }finally{btn.disabled=false;btn.textContent='Enviar'}
+  }
+  $('btnEnviar').onclick=enviar;
+  document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();enviar()}});
+
+  atualizarLinhas();
+})();
+</script>
+</body>
+</html>
