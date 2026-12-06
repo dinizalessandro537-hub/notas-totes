@@ -26,7 +26,7 @@
               font-size:16px;cursor:pointer;padding:4px 6px;border-radius:6px;opacity:.6}
   .engrenagem:hover{opacity:1;background:rgba(255,255,255,.05)}
 
-  .editor{display:flex;height:min(60vh,520px);min-height:260px;margin-top:16px;
+  .editor{display:flex;height:min(60vh,520px);min-height:260px;margin-top:8px;
           font-family:"Fira Code",Consolas,"Courier New",monospace;font-size:14px;line-height:var(--lh)}
   .numeros{width:52px;flex:none;padding:8px 10px 8px 0;text-align:right;color:var(--numero);
            border-right:1px solid var(--linha);overflow:hidden;user-select:none;white-space:pre}
@@ -66,11 +66,51 @@
            padding:7px 12px;font-size:12px;cursor:pointer}
   .btn-peq:hover{background:#353c47}
   .btn-peq.azul{background:var(--azul);border-color:var(--azul);color:#fff}
+  /* barra do topo */
+  .topo{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--borda)}
+  .topo .tit{font-size:13px;color:var(--apagado);letter-spacing:.03em;display:flex;align-items:center;gap:8px}
+  .topo .tit i{width:8px;height:8px;border-radius:50%;background:var(--azul2);animation:respira 2.4s ease-in-out infinite}
+  @keyframes respira{50%{opacity:.35;transform:scale(.8)}}
+  .btn-apagar{display:flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:999px;border:1px solid rgba(240,107,122,.45);
+              background:transparent;color:var(--vermelho);font-size:13px;cursor:pointer;transition:background .2s,color .2s,transform .15s}
+  .btn-apagar:hover{background:rgba(240,107,122,.1)}
+  .btn-apagar:active{transform:scale(.95)}
+  .btn-apagar.armado{background:var(--vermelho);color:#fff;border-color:var(--vermelho);animation:tremer .4s ease, pulsoV 1s ease-in-out infinite}
+  .btn-apagar.feito{background:#e5484d;color:#fff;border-color:#e5484d}
+  @keyframes tremer{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+  @keyframes pulsoV{50%{box-shadow:0 0 0 6px rgba(240,107,122,.25)}}
+
+  /* animações */
+  .card{animation:entra .6s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes entra{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+  .btn-enviar,.btn-icone{transition:transform .15s,filter .2s,box-shadow .2s}
+  .btn-enviar:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(59,123,232,.55)}
+  .btn-enviar:active,.btn-icone:active{transform:scale(.94)}
+  .btn-enviar.carregando{position:relative;color:transparent}
+  .btn-enviar.carregando::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;
+              border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:gira .7s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .btn-enviar.sucesso{background:linear-gradient(180deg,#5fd39a,#2fae6c);box-shadow:0 6px 18px rgba(47,174,108,.45);animation:pop .45s ease}
+  @keyframes pop{40%{transform:scale(1.1)}}
+  .editor.colou{animation:flash .8s ease}
+  @keyframes flash{0%{box-shadow:inset 0 0 0 2px var(--ciano)}100%{box-shadow:inset 0 0 0 2px transparent}}
+  #status{transition:color .25s}
+  #status.mostra{animation:aparece .35s ease}
+  @keyframes aparece{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  #config.aberto{animation:aparece .3s ease}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <div class="card">
+  <div class="topo">
+    <span class="tit"><i></i>Notas de totes</span>
+    <button class="btn-apagar" id="btnApagar" title="Apaga todos os dados do painel">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      <span id="btnApagarTxt">Apagar painel</span>
+    </button>
+  </div>
   <section id="config">
     <div class="cfg-acoes">
       <input id="cToken" type="password" placeholder="Cole a chave de acesso (só na primeira vez neste PC)" autocomplete="off" style="flex:1;min-width:220px">
@@ -109,7 +149,7 @@
   const $=id=>document.getElementById(id);
   const txt=$('txt'), numeros=$('numeros');
 
-  function status(tipo,msg){const s=$('status');s.className=tipo||'';s.textContent=msg}
+  function status(tipo,msg){const s=$('status');s.className=(tipo||'');s.textContent=msg;if(tipo){void s.offsetWidth;s.classList.add('mostra')}}
   const fmt=n=>n.toLocaleString('pt-BR');
   const hora=d=>d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 
@@ -127,6 +167,8 @@
     status('',fmt(cheias)+' linhas · '+fmt(v.length)+' caracteres');
   }
   txt.addEventListener('input',atualizarLinhas);
+  function piscarEditor(){const e=document.querySelector('.editor');e.classList.remove('colou');void e.offsetWidth;e.classList.add('colou')}
+  txt.addEventListener('paste',()=>setTimeout(piscarEditor,0));
   txt.addEventListener('scroll',()=>{numeros.scrollTop=txt.scrollTop});
 
   /* ---------- colar ---------- */
@@ -134,7 +176,7 @@
     try{
       const t=await navigator.clipboard.readText();
       if(!t){status('erro','A área de transferência está vazia.');return}
-      txt.value=t;atualizarLinhas();txt.scrollTop=0;numeros.scrollTop=0;
+      txt.value=t;atualizarLinhas();txt.scrollTop=0;numeros.scrollTop=0;piscarEditor();
     }catch(e){
       txt.focus();status('erro','O navegador bloqueou. Clique na caixa e use Ctrl+V.');
     }
@@ -196,27 +238,57 @@
     if(sha)corpo.sha=sha;
     return fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},cab(c)),body:JSON.stringify(corpo)})}
 
-  async function enviar(){
+  async function gravarNoPainel(conteudo){
     const c=lerCfg();
-    if(!completa(c)){abrirCfg(true);status('erro','Cole a chave de acesso acima e clique OK.');return}
-    const limpo=semNomes(txt.value);
-    const bruto=limpo.texto;
-    if(!bruto.trim()){status('erro',txt.value.trim()?'Não achei linhas de tote (MU-...) no texto.':'A caixa está vazia.');return}
-    const agora=new Date();
-    const conteudo='##ENVIADO_EM='+agora.toISOString()+'\n'+bruto;
+    if(!completa(c)){abrirCfg(true);throw new Error('Cole a chave de acesso acima e clique OK.')}
     const url=`https://api.github.com/repos/${enc(c.user)}/${enc(c.repo)}/contents/${caminho(c.arquivo)}`;
-    const btn=$('btnEnviar');btn.disabled=true;btn.textContent='Enviando…';status('info','Enviando…');
-    try{
-      const dado=b64(conteudo);
-      let r=await gravar(c,url,dado,await pegarSha(c,url));
-      if(r.status===409||r.status===422)r=await gravar(c,url,dado,await pegarSha(c,url));
-      if(r.status===401){try{localStorage.removeItem(CHAVE)}catch(e){};abrirCfg(true)}
-      if(!r.ok)throw new Error(erro(r.status));
-      status('ok','Enviado às '+hora(agora)+' ✔ '+fmt(limpo.totes)+' linhas de tote, sem nomes');
-    }catch(e){
-      status('erro',(e&&e.message&&!/fetch/i.test(e.message))?e.message:'Não consegui falar com o GitHub.');
-    }finally{btn.disabled=false;btn.textContent='Enviar'}
+    const dado=b64(conteudo);
+    let r=await gravar(c,url,dado,await pegarSha(c,url));
+    if(r.status===409||r.status===422)r=await gravar(c,url,dado,await pegarSha(c,url));
+    if(r.status===401){try{localStorage.removeItem(CHAVE)}catch(e){};abrirCfg(true)}
+    if(!r.ok)throw new Error(erro(r.status));
   }
+  const msgErro=e=>(e&&e.message&&!/fetch/i.test(e.message))?e.message:'Não consegui falar com o GitHub.';
+
+  async function enviar(){
+    const limpo=semNomes(txt.value);
+    if(!limpo.texto.trim()){status('erro',txt.value.trim()?'Não achei linhas de tote (MU-...) no texto.':'A caixa está vazia.');return}
+    if(!completa(lerCfg())){abrirCfg(true);status('erro','Cole a chave de acesso acima e clique OK.');return}
+    const agora=new Date();
+    const btn=$('btnEnviar');btn.disabled=true;btn.classList.add('carregando');status('info','Enviando…');
+    try{
+      await gravarNoPainel('##ENVIADO_EM='+agora.toISOString()+'\n'+limpo.texto);
+      btn.classList.remove('carregando');btn.classList.add('sucesso');btn.textContent='Enviado ✔';btnApagar.classList.remove('feito');desarmar();
+      status('ok','Enviado às '+hora(agora)+' ✔ '+fmt(limpo.totes)+' linhas de tote, sem nomes');
+      setTimeout(()=>{btn.classList.remove('sucesso');btn.textContent='Enviar'},1800);
+    }catch(e){status('erro',msgErro(e))}
+    finally{btn.disabled=false;btn.classList.remove('carregando')}
+  }
+
+  /* ---------- apagar o painel (pede 2º clique para confirmar) ---------- */
+  let armadoAte=0,timerArmado=null;
+  const btnApagar=$('btnApagar'),btnApagarTxt=$('btnApagarTxt');
+  function desarmar(){armadoAte=0;btnApagar.classList.remove('armado');btnApagarTxt.textContent='Apagar painel'}
+  btnApagar.onclick=async()=>{
+    if(btnApagar.disabled)return;
+    if(Date.now()>armadoAte){
+      armadoAte=Date.now()+4000;btnApagar.classList.remove('feito');btnApagar.classList.add('armado');
+      btnApagarTxt.textContent='Clique de novo para apagar';
+      clearTimeout(timerArmado);timerArmado=setTimeout(desarmar,4000);return;
+    }
+    clearTimeout(timerArmado);
+    if(!completa(lerCfg())){desarmar();abrirCfg(true);status('erro','Cole a chave de acesso acima e clique OK.');return}
+    const agora=new Date();
+    btnApagar.disabled=true;btnApagarTxt.textContent='Apagando…';status('info','Apagando o painel…');
+    try{
+      await gravarNoPainel('##APAGADO_EM='+agora.toISOString()+'\n');
+      btnApagar.classList.remove('armado');btnApagar.classList.add('feito');btnApagarTxt.textContent='Painel apagado às '+hora(agora);
+      status('erro','Painel apagado às '+hora(agora)+'. Envie um novo lote quando quiser.');
+      armadoAte=0;
+    }catch(e){desarmar();status('erro',msgErro(e))}
+    finally{btnApagar.disabled=false}
+  };
+
   $('btnEnviar').onclick=enviar;
   document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();enviar()}});
 
