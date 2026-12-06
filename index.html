@@ -80,7 +80,7 @@
 
   <div class="editor">
     <div class="numeros" id="numeros">1</div>
-    <textarea id="txt" spellcheck="false" placeholder="// Cole os dados aqui..."></textarea>
+    <textarea id="txt" spellcheck="false" placeholder="// Cole os totes aqui..."></textarea>
   </div>
 
   <div class="rodape">
@@ -150,6 +150,30 @@
     if(!t)return;gravarToken(t);$('cToken').value='';abrirCfg(false);status('ok','Chave salva neste PC ✔');};
   $('cToken').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnSalvar').click()});
 
+  /* ---------- tira nomes: só vai tote, localização, aging, ETD e status ---------- */
+  const RE_ID=/^M[UT]-[A-Z0-9-]+$/i, RE_ETD=/\d{2}\/\d{2}\/\d{4}\s+\d{1,2}:\d{2}/;
+  const RE_RESUMO=/^([A-Z]{2,4}-[\w-]+)\s*[:=–-]\s*(\d+)\s*totes?\b/i;
+  const ehAging=p=>/^\d+(?:[.,]\d+)?\s*(h|hs|hrs?|horas?|min)?\b/i.test(p)&&!RE_ETD.test(p);
+  function semNomes(texto){
+    const saida=[];let totes=0,descartadas=0;
+    for(const bruta of String(texto).replace(/\r\n?/g,'\n').split('\n')){
+      const linha=bruta.trim(); if(!linha)continue;
+      let partes=linha.includes('|')?linha.split('|'):linha.includes('\t')?linha.split('\t'):linha.split(/\s{2,}|;/);
+      partes=partes.map(x=>x.trim()).filter(Boolean);
+      if(partes.length>=2&&RE_ID.test(partes[0])){
+        const resto=partes.slice(2);
+        const etd=resto.find(x=>RE_ETD.test(x))||'';
+        const st=resto.find(x=>/atraso|sla/i.test(x))||'';
+        const ag=resto.find(x=>x!==etd&&x!==st&&ehAging(x))||'';
+        saida.push([partes[0],partes[1],ag,etd,st].join(' | '));totes++;continue;
+      }
+      const r=linha.match(RE_RESUMO);
+      if(r){saida.push(r[1]+': '+r[2]+' totes');continue}
+      descartadas++;
+    }
+    return{texto:saida.join('\n'),totes,descartadas};
+  }
+
   /* ---------- envio ---------- */
   const enc=s=>encodeURIComponent(s);
   const caminho=p=>p.split('/').map(enc).join('/');
@@ -175,8 +199,9 @@
   async function enviar(){
     const c=lerCfg();
     if(!completa(c)){abrirCfg(true);status('erro','Cole a chave de acesso acima e clique OK.');return}
-    const bruto=txt.value.replace(/\r\n?/g,'\n');
-    if(!bruto.trim()){status('erro','A caixa está vazia.');return}
+    const limpo=semNomes(txt.value);
+    const bruto=limpo.texto;
+    if(!bruto.trim()){status('erro',txt.value.trim()?'Não achei linhas de tote (MU-...) no texto.':'A caixa está vazia.');return}
     const agora=new Date();
     const conteudo='##ENVIADO_EM='+agora.toISOString()+'\n'+bruto;
     const url=`https://api.github.com/repos/${enc(c.user)}/${enc(c.repo)}/contents/${caminho(c.arquivo)}`;
@@ -187,8 +212,7 @@
       if(r.status===409||r.status===422)r=await gravar(c,url,dado,await pegarSha(c,url));
       if(r.status===401){try{localStorage.removeItem(CHAVE)}catch(e){};abrirCfg(true)}
       if(!r.ok)throw new Error(erro(r.status));
-      const linhas=bruto.split('\n').filter(l=>l.trim()).length;
-      status('ok','Enviado às '+hora(agora)+' ✔ '+fmt(linhas)+' linhas');
+      status('ok','Enviado às '+hora(agora)+' ✔ '+fmt(limpo.totes)+' linhas de tote, sem nomes');
     }catch(e){
       status('erro',(e&&e.message&&!/fetch/i.test(e.message))?e.message:'Não consegui falar com o GitHub.');
     }finally{btn.disabled=false;btn.textContent='Enviar'}
