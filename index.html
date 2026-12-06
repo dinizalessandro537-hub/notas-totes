@@ -66,6 +66,18 @@
            padding:7px 12px;font-size:12px;cursor:pointer}
   .btn-peq:hover{background:#353c47}
   .btn-peq.azul{background:var(--azul);border-color:var(--azul);color:#fff}
+  /* configurações */
+  .btn-cfg{width:32px;height:32px;border-radius:999px;border:1px solid var(--borda);background:transparent;color:var(--apagado);display:grid;place-items:center;cursor:pointer;transition:transform .3s,color .2s,background .2s}
+  .btn-cfg:hover{color:var(--texto);background:rgba(255,255,255,.05)}
+  .btn-cfg.aberto{transform:rotate(90deg);color:var(--texto)}
+  #ajustes{display:none;padding:14px 16px 6px;border-bottom:1px solid var(--borda);background:#1f242b}
+  #ajustes.aberto{display:block;animation:aparece .3s ease}
+  .aj-tit{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--apagado);margin-bottom:6px}
+  .aj-linha{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--linha)}
+  .aj-linha:first-of-type{border-top:none}
+  .aj-linha b{display:block;font-size:13px;font-weight:600}
+  .aj-linha > div > span{font-size:12px;color:var(--apagado)}
+
   /* barra do topo */
   .topo{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--borda)}
   .topo .tit{font-size:13px;color:var(--apagado);letter-spacing:.03em;display:flex;align-items:center;gap:8px}
@@ -106,11 +118,25 @@
 <div class="card">
   <div class="topo">
     <span class="tit"><i></i>Notas de totes</span>
+    <span style="display:flex;gap:8px;align-items:center">
+    <button class="btn-cfg" id="btnCfg" title="Configurações"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <button class="btn-apagar" id="btnApagar" title="Apaga todos os dados do painel">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
       <span id="btnApagarTxt">Apagar painel</span>
     </button>
+    </span>
   </div>
+  <section id="ajustes">
+    <div class="aj-tit">Configurações</div>
+    <div class="aj-linha">
+      <div><b>Mural da equipe</b><span>Apaga agora todas as mensagens do mural para todo mundo.</span></div>
+      <button class="btn-apagar" id="btnApagarMural"><span id="btnApagarMuralTxt">Forçar apagar mensagens</span></button>
+    </div>
+    <div class="aj-linha">
+      <div><b>Chave de acesso</b><span>Remove a chave guardada neste computador.</span></div>
+      <button class="btn-peq" id="btnEsquecerChave">Esquecer chave</button>
+    </div>
+  </section>
   <section id="config">
     <div class="cfg-acoes">
       <input id="cToken" type="password" placeholder="Cole a chave de acesso (só na primeira vez neste PC)" autocomplete="off" style="flex:1;min-width:220px">
@@ -238,10 +264,10 @@
     if(sha)corpo.sha=sha;
     return fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},cab(c)),body:JSON.stringify(corpo)})}
 
-  async function gravarNoPainel(conteudo){
+  async function gravarNoPainel(conteudo,arquivo){
     const c=lerCfg();
     if(!completa(c)){abrirCfg(true);throw new Error('Cole a chave de acesso acima e clique OK.')}
-    const url=`https://api.github.com/repos/${enc(c.user)}/${enc(c.repo)}/contents/${caminho(c.arquivo)}`;
+    const url=`https://api.github.com/repos/${enc(c.user)}/${enc(c.repo)}/contents/${caminho(arquivo||c.arquivo)}`;
     const dado=b64(conteudo);
     let r=await gravar(c,url,dado,await pegarSha(c,url));
     if(r.status===409||r.status===422)r=await gravar(c,url,dado,await pegarSha(c,url));
@@ -264,6 +290,32 @@
     }catch(e){status('erro',msgErro(e))}
     finally{btn.disabled=false;btn.classList.remove('carregando')}
   }
+
+  /* ---------- configurações ---------- */
+  $('btnCfg').onclick=()=>{const a=$('ajustes').classList.toggle('aberto');$('btnCfg').classList.toggle('aberto',a)};
+  $('btnEsquecerChave').onclick=()=>{try{localStorage.removeItem(CHAVE)}catch(e){};status('info','Chave removida deste computador.')};
+
+  // botão com confirmação em 2 cliques
+  function botaoConfirmar(btn,txtEl,rotulo,acao){
+    let armadoAte=0,t=null;
+    const desarmar=()=>{armadoAte=0;btn.classList.remove('armado');txtEl.textContent=rotulo};
+    btn.onclick=async()=>{
+      if(btn.disabled)return;
+      if(Date.now()>armadoAte){armadoAte=Date.now()+4000;btn.classList.remove('feito');btn.classList.add('armado');txtEl.textContent='Clique de novo para confirmar';clearTimeout(t);t=setTimeout(desarmar,4000);return}
+      clearTimeout(t);armadoAte=0;btn.disabled=true;
+      try{await acao();}catch(e){desarmar();status('erro',msgErro(e))}finally{btn.disabled=false}
+    };
+    return desarmar;
+  }
+  botaoConfirmar($('btnApagarMural'),$('btnApagarMuralTxt'),'Forçar apagar mensagens',async()=>{
+    if(!completa(lerCfg())){abrirCfg(true);throw new Error('Cole a chave de acesso acima e clique OK.')}
+    const agora=new Date();
+    $('btnApagarMuralTxt').textContent='Apagando…';status('info','Apagando as mensagens do mural…');
+    await gravarNoPainel('##MURAL_LIMPO_EM='+agora.toISOString()+'\n','mural-limpo.txt');
+    const b=$('btnApagarMural');b.classList.remove('armado');b.classList.add('feito');
+    $('btnApagarMuralTxt').textContent='Mensagens apagadas às '+hora(agora);
+    status('ok','Mural limpo às '+hora(agora)+'. Some do painel em até 1 minuto.');
+  });
 
   /* ---------- apagar o painel (pede 2º clique para confirmar) ---------- */
   let armadoAte=0,timerArmado=null;
