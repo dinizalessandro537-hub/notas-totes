@@ -172,6 +172,8 @@
   };
   /* ================================================================= */
   const CHAVE='brsc02_envio_token';
+  const SINAL='brsc02-sinal-fj5l8jf3f9jv';   // avisa o painel na hora (ele busca os dados novos)
+  function avisarPainel(tipo){ fetch('https://ntfy.sh/'+SINAL,{method:'POST',body:tipo}).catch(()=>{}); }
   const $=id=>document.getElementById(id);
   const txt=$('txt'), numeros=$('numeros');
 
@@ -284,6 +286,7 @@
     const btn=$('btnEnviar');btn.disabled=true;btn.classList.add('carregando');status('info','Enviando…');
     try{
       await gravarNoPainel('##ENVIADO_EM='+agora.toISOString()+'\n'+limpo.texto);
+      avisarPainel('dados');
       btn.classList.remove('carregando');btn.classList.add('sucesso');btn.textContent='Enviado ✔';btnApagar.classList.remove('feito');desarmar();
       status('ok','Enviado às '+hora(agora)+' ✔ '+fmt(limpo.totes)+' linhas de tote, sem nomes');
       setTimeout(()=>{btn.classList.remove('sucesso');btn.textContent='Enviar'},1800);
@@ -312,9 +315,10 @@
     const agora=new Date();
     $('btnApagarMuralTxt').textContent='Apagando…';status('info','Apagando as mensagens do mural…');
     await gravarNoPainel('##MURAL_LIMPO_EM='+agora.toISOString()+'\n','mural-limpo.txt');
+    avisarPainel('mural');
     const b=$('btnApagarMural');b.classList.remove('armado');b.classList.add('feito');
     $('btnApagarMuralTxt').textContent='Mensagens apagadas às '+hora(agora);
-    status('ok','Mural limpo às '+hora(agora)+'. Some do painel em até 1 minuto.');
+    status('ok','Mural limpo às '+hora(agora)+'. Some do painel em poucos segundos.');
   });
 
   /* ---------- apagar o painel (pede 2º clique para confirmar) ---------- */
@@ -334,6 +338,7 @@
     btnApagar.disabled=true;btnApagarTxt.textContent='Apagando…';status('info','Apagando o painel…');
     try{
       await gravarNoPainel('##APAGADO_EM='+agora.toISOString()+'\n');
+      avisarPainel('dados');
       btnApagar.classList.remove('armado');btnApagar.classList.add('feito');btnApagarTxt.textContent='Painel apagado às '+hora(agora);
       status('erro','Painel apagado às '+hora(agora)+'. Envie um novo lote quando quiser.');
       armadoAte=0;
